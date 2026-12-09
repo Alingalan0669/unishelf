@@ -1,0 +1,7 @@
+node_modules/
+library.db
+library.db-shm
+library.db-wal
+npm-debug.log*
+.env
+.DS_Store

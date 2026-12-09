@@ -1,0 +1,22 @@
+{
+  "name": "university-library-rest-api",
+  "version": "1.0.0",
+  "description": "Laboratory 4 - Topic 3: REST API. A university library system built with Node.js, Express, and SQLite.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": [
+    "rest-api",
+    "express",
+    "sqlite",
+    "laboratory"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "better-sqlite3": "^12.4.1",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2"
+  }
+}

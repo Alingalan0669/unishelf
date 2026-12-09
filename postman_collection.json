@@ -1,0 +1,1211 @@
+{
+  "info": {
+    "_postman_id": "51acaa69-abcc-47b6-b741-ba6e114ed653",
+    "name": "UniShelf — University Library REST API (Lab 4)",
+    "description": "Laboratory 4 · Topic 3: REST API.\n\nA university library API with books, students, and borrowing records.\n\nHOW TO USE:\n1. Start the server: npm start (http://localhost:3000)\n2. Import this collection into Postman.\n3. Run the two login requests in \"Auth & health\" — their test scripts save the JWTs into collection variables.\n4. Try the other folders. Instructor-only requests use the instructor token.\n\nThe \"Error demos\" folder intentionally triggers 400, 401, 403, and 404 responses.\nRequests that create records save their ids into variables so the matching update/delete requests work.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "studentToken",
+      "value": ""
+    },
+    {
+      "key": "instructorToken",
+      "value": ""
+    },
+    {
+      "key": "createdBookId",
+      "value": ""
+    },
+    {
+      "key": "createdBookIsbn",
+      "value": ""
+    },
+    {
+      "key": "createdStudentId",
+      "value": ""
+    },
+    {
+      "key": "createdStudentNumber",
+      "value": ""
+    },
+    {
+      "key": "createdStudentEmail",
+      "value": ""
+    },
+    {
+      "key": "lastBorrowingId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth & health",
+      "description": "Log in first. The login tests save the student and instructor tokens into collection variables.",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/health",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "description": "Public health check. Expect 200 OK.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "        pm.response.to.have.status(200);",
+                  "      });",
+                  "      pm.test(\"API is healthy\", function () {",
+                  "        pm.expect(pm.response.json().data.status).to.eql(\"ok\");",
+                  "      });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login as student (Maria)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"2024-00123\",\n  \"password\": \"student123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "description": "Saves the returned JWT as {{studentToken}}.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "        pm.response.to.have.status(200);",
+                  "      });",
+                  "      const body = pm.response.json();",
+                  "      pm.collectionVariables.set(\"studentToken\", body.data.token);",
+                  "      pm.test(\"Student token saved\", function () {",
+                  "        pm.expect(body.data.user.role).to.eql(\"student\");",
+                  "        pm.expect(body.data.token).to.be.a(\"string\").and.not.empty;",
+                  "      });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login as instructor (Prof. Reyes)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"INST-001\",\n  \"password\": \"instructor123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "description": "Saves the returned JWT as {{instructorToken}}.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "        pm.response.to.have.status(200);",
+                  "      });",
+                  "      const body = pm.response.json();",
+                  "      pm.collectionVariables.set(\"instructorToken\", body.data.token);",
+                  "      pm.test(\"Instructor token saved\", function () {",
+                  "        pm.expect(body.data.user.role).to.eql(\"instructor\");",
+                  "        pm.expect(body.data.token).to.be.a(\"string\").and.not.empty;",
+                  "      });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get current user (/auth/me)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/me",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "description": "Uses the student token. Expect 200 and Maria's profile.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "        pm.response.to.have.status(200);",
+                  "      });",
+                  "      pm.test(\"Returns the token owner\", function () {",
+                  "        pm.expect(pm.response.json().data.studentNumber).to.eql(\"2024-00123\");",
+                  "      });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Books — public",
+      "description": "No token needed. Browse and search the catalog.",
+      "item": [
+        {
+          "name": "List all books",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "        pm.response.to.have.status(200);",
+                  "      });",
+                  "      pm.test(\"Returns an array of books\", function () {",
+                  "        pm.expect(pm.response.json().data).to.be.an(\"array\");",
+                  "      });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search books by title",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books?search=clean",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "description": "The search parameter matches title, author, or ISBN.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "        pm.response.to.have.status(200);",
+                  "      });",
+                  "      pm.test(\"Finds Clean Code\", function () {",
+                  "        const books = pm.response.json().data;",
+                  "        pm.expect(books.some(function (book) { return book.title === \"Clean Code\"; })).to.be.true;",
+                  "      });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter available books",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books?available=true",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "        pm.response.to.have.status(200);",
+                  "      });",
+                  "      pm.test(\"Every book has a free copy\", function () {",
+                  "        pm.response.json().data.forEach(function (book) {",
+                  "          pm.expect(book.availableCopies).to.be.above(0);",
+                  "        });",
+                  "      });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get book by id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/1",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "description": "Book 1 is Clean Code in the seed data.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "        pm.response.to.have.status(200);",
+                  "      });",
+                  "      pm.test(\"Returns Clean Code\", function () {",
+                  "        pm.expect(pm.response.json().data.title).to.eql(\"Clean Code\");",
+                  "      });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Books — instructor",
+      "description": "Requires {{instructorToken}}. Run these in order: create saves the new book id used by update and delete.",
+      "item": [
+        {
+          "name": "Create book",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"LAB-{{$timestamp}}\",\n  \"title\": \"Postman Test Book\",\n  \"author\": \"Laboratory Group\",\n  \"category\": \"Software Engineering\",\n  \"totalCopies\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{instructorToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "description": "Creates a book with a unique ISBN using Postman's {{$timestamp}}. Saves {{createdBookId}} and {{createdBookIsbn}}.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "        pm.response.to.have.status(201);",
+                  "      });",
+                  "      const body = pm.response.json();",
+                  "      pm.collectionVariables.set(\"createdBookId\", body.data.id);",
+                  "      pm.collectionVariables.set(\"createdBookIsbn\", body.data.isbn);",
+                  "      pm.test(\"New book is fully available\", function () {",
+                  "        pm.expect(body.data.availableCopies).to.eql(2);",
+                  "      });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update created book",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books/{{createdBookId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"{{createdBookIsbn}}\",\n  \"title\": \"Postman Test Book (Updated)\",\n  \"author\": \"Laboratory Group\",\n  \"category\": \"Web Development\",\n  \"totalCopies\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{instructorToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "description": "Uses the id saved by the create request. Expect 200.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "        pm.response.to.have.status(200);",
+                  "      });",
+                  "      pm.test(\"Book was updated\", function () {",
+                  "        const book = pm.response.json().data;",
+                  "        pm.expect(book.title).to.eql(\"Postman Test Book (Updated)\");",
+                  "        pm.expect(book.totalCopies).to.eql(3);",
+                  "      });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete created book",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/{{createdBookId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{instructorToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "description": "Deletes the book created earlier. Expect 200.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "        pm.response.to.have.status(200);",
+                  "      });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Borrowings — student",
+      "description": "Requires {{studentToken}}. Maria can only see and return her own records.",
+      "item": [
+        {
+          "name": "List my borrowing records",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/borrowings",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "        pm.response.to.have.status(200);",
+                  "      });",
+                  "      pm.test(\"Returns an array of records\", function () {",
+                  "        pm.expect(pm.response.json().data).to.be.an(\"array\");",
+                  "      });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List my active loans",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/borrowings?status=borrowed",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "        pm.response.to.have.status(200);",
+                  "      });",
+                  "      pm.test(\"Every record is active\", function () {",
+                  "        pm.response.json().data.forEach(function (record) {",
+                  "          pm.expect(record.status).to.eql(\"borrowed\");",
+                  "        });",
+                  "      });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get borrowing record by id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/borrowings/1",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "description": "Seed record 1 belongs to Maria. Expect 200.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "        pm.response.to.have.status(200);",
+                  "      });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Borrow a book",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/borrowings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookId\": 8\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "description": "Borrows book 8 (HTML and CSS, 3 copies). Saves {{lastBorrowingId}} so the return request can use it.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "        pm.response.to.have.status(201);",
+                  "      });",
+                  "      const body = pm.response.json();",
+                  "      pm.collectionVariables.set(\"lastBorrowingId\", body.data.id);",
+                  "      pm.test(\"Record is active\", function () {",
+                  "        pm.expect(body.data.status).to.eql(\"borrowed\");",
+                  "      });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Return the borrowed book",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{baseUrl}}/api/borrowings/{{lastBorrowingId}}/return",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "description": "Uses the id saved by the borrow request. This also increases availableCopies again.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "        pm.response.to.have.status(200);",
+                  "      });",
+                  "      pm.test(\"Record is returned\", function () {",
+                  "        pm.expect(pm.response.json().data.status).to.eql(\"returned\");",
+                  "      });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read my own profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/students/1",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "        pm.response.to.have.status(200);",
+                  "      });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Borrowings — instructor",
+      "description": "Requires {{instructorToken}}. Instructors can see every student's records.",
+      "item": [
+        {
+          "name": "List all borrowing records",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/borrowings",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{instructorToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "        pm.response.to.have.status(200);",
+                  "      });",
+                  "      pm.test(\"Returns records\", function () {",
+                  "        pm.expect(pm.response.json().data).to.be.an(\"array\");",
+                  "      });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Students — instructor",
+      "description": "Requires {{instructorToken}}. Run create, update, and delete in order.",
+      "item": [
+        {
+          "name": "List all members",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/students",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{instructorToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "        pm.response.to.have.status(200);",
+                  "      });",
+                  "      pm.test(\"Passwords are never returned\", function () {",
+                  "        pm.response.json().data.forEach(function (student) {",
+                  "          pm.expect(student).to.not.have.property(\"password\");",
+                  "        });",
+                  "      });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create member",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/students",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentNumber\": \"LAB-{{$timestamp}}\",\n  \"name\": \"Postman Test Student\",\n  \"email\": \"lab{{$timestamp}}@university.edu\",\n  \"role\": \"student\",\n  \"password\": \"student123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{instructorToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "description": "Saves {{createdStudentId}}, {{createdStudentNumber}}, and {{createdStudentEmail}}.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "        pm.response.to.have.status(201);",
+                  "      });",
+                  "      const body = pm.response.json();",
+                  "      pm.collectionVariables.set(\"createdStudentId\", body.data.id);",
+                  "      pm.collectionVariables.set(\"createdStudentNumber\", body.data.studentNumber);",
+                  "      pm.collectionVariables.set(\"createdStudentEmail\", body.data.email);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update created member",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/students/{{createdStudentId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentNumber\": \"{{createdStudentNumber}}\",\n  \"name\": \"Postman Test Student (Updated)\",\n  \"email\": \"{{createdStudentEmail}}\",\n  \"role\": \"student\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{instructorToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "        pm.response.to.have.status(200);",
+                  "      });",
+                  "      pm.test(\"Name was updated\", function () {",
+                  "        pm.expect(pm.response.json().data.name).to.eql(\"Postman Test Student (Updated)\");",
+                  "      });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete created member",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/students/{{createdStudentId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{instructorToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "        pm.response.to.have.status(200);",
+                  "      });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Error demos",
+      "description": "These requests intentionally fail. Use them to explain 400, 401, 403, and 404 in the video.",
+      "item": [
+        {
+          "name": "401 — protected route without a token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/borrowings",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "description": "No Authorization header. Expect 401 Unauthorized.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "        pm.response.to.have.status(401);",
+                  "      });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "401 — wrong login password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"2024-00123\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "        pm.response.to.have.status(401);",
+                  "      });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "403 — student tries to add a book",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"FORBIDDEN-001\",\n  \"title\": \"Not Allowed\",\n  \"author\": \"Student\",\n  \"totalCopies\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "description": "A valid student token is not enough for an instructor-only endpoint. Expect 403 Forbidden.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", function () {",
+                  "        pm.response.to.have.status(403);",
+                  "      });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "403 — student reads another profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/students/2",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "description": "Maria's token cannot read Juan's profile. Expect 403 Forbidden.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", function () {",
+                  "        pm.response.to.have.status(403);",
+                  "      });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "400 — invalid id format",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/abc",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "        pm.response.to.have.status(400);",
+                  "      });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "400 — missing required fields",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{instructorToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "description": "An empty body fails validation. Expect 400 with an error.details array.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "        pm.response.to.have.status(400);",
+                  "      });",
+                  "      pm.test(\"Details explain what is wrong\", function () {",
+                  "        pm.expect(pm.response.json().error.details).to.be.an(\"array\").and.not.empty;",
+                  "      });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "400 — delete a book that is on loan",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/1",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{instructorToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "description": "Clean Code is borrowed by Maria in the seed data. Expect 400.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "        pm.response.to.have.status(400);",
+                  "      });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "400 — return the same book twice",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{baseUrl}}/api/borrowings/2/return",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{instructorToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "description": "Seed record 2 is already returned. Expect 400.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "        pm.response.to.have.status(400);",
+                  "      });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "404 — book does not exist",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books/9999",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "        pm.response.to.have.status(404);",
+                  "      });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

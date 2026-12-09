@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>API Reference · UniShelf University Library</title>
+  <meta name="description" content="Endpoint reference for the University Library REST API: books, students, and borrowing records." />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/docs.css" />
+</head>
+<body>
+  <header class="docs-header">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="28" height="28">
+          <rect width="64" height="64" rx="14" fill="#4338ca" />
+          <path d="M17 17h13c4 0 7 3 7 7v25c-2-3-4-4-8-4H17V17z" fill="#fff" />
+          <path d="M47 17H34c-4 0-7 3-7 7v25c2-3 4-4 8-4h12V17z" fill="#c7d2fe" />
+        </svg>
+      </span>
+      <div>
+        <h1>UniShelf</h1>
+        <p>University Library · API reference</p>
+      </div>
+    </div>
+    <div class="docs-header-actions">
+      <a class="btn btn-ghost" href="/">← Demo UI</a>
+      <a class="btn btn-primary" href="/postman_collection.json">Postman collection</a>
+    </div>
+  </header>
+
+  <main class="docs-page">
+    <section class="docs-hero">
+      <div>
+        <span class="eyebrow">Laboratory 4 · Topic 3</span>
+        <h1>University Library API Reference</h1>
+        <p>
+          A RESTful API for a university library. It manages three resources —
+          <strong>books</strong>, <strong>students</strong>, and <strong>borrowing records</strong> —
+          using resource-based URLs, JSON bodies, JWT authentication, and standard HTTP status codes.
+        </p>
+        <div class="docs-hero-meta">
+          <span>Base URL: http://localhost:3000</span>
+          <span>Content-Type: application/json</span>
+          <span>Auth: Bearer JWT</span>
+          <span>17 endpoints</span>
+        </div>
+      </div>
+      <a class="btn btn-primary" href="/" target="_blank" rel="noopener">Open live demo ↗</a>
+    </section>
+
+    <div class="docs-layout">
+      <!-- Sidebar navigation ------------------------------------------------->
+      <nav class="docs-nav" aria-label="Documentation sections">
+        <p class="nav-title">Getting started</p>
+        <a href="#overview">Overview</a>
+        <a href="#authentication">Authentication</a>
+        <a href="#access-control">Access control</a>
+        <a href="#demo-accounts">Demo accounts</a>
+
+        <p class="nav-title">Authentication</p>
+        <a href="#auth-login"><span class="method-badge method-post">POST</span> Login</a>
+        <a href="#auth-me"><span class="method-badge method-get">GET</span> Current user</a>
+        <a href="#health"><span class="method-badge method-get">GET</span> Health check</a>
+
+        <p class="nav-title">Books</p>
+        <a href="#books-list"><span class="method-badge method-get">GET</span> List / search</a>
+        <a href="#books-get"><span class="method-badge method-get">GET</span> Get one</a>
+        <a href="#books-create"><span class="method-badge method-post">POST</span> Create</a>
+        <a href="#books-update"><span class="method-badge method-put">PUT</span> Update</a>
+        <a href="#books-delete"><span class="method-badge method-delete">DEL</span> Delete</a>
+
+        <p class="nav-title">Students</p>
+        <a href="#students-list"><span class="method-badge method-get">GET</span> List</a>
+        <a href="#students-get"><span class="method-badge method-get">GET</span> Get one</a>
+        <a href="#students-create"><span class="method-badge method-post">POST</span> Create</a>
+        <a href="#students-update"><span class="method-badge method-put">PUT</span> Update</a>
+        <a href="#students-delete"><span class="method-badge method-delete">DEL</span> Delete</a>
+
+        <p class="nav-title">Borrowings</p>
+        <a href="#borrowings-list"><span class="method-badge method-get">GET</span> List records</a>
+        <a href="#borrowings-get"><span class="method-badge method-get">GET</span> Get one</a>
+        <a href="#borrowings-create"><span class="method-badge method-post">POST</span> Borrow</a>
+        <a href="#borrowings-return"><span class="method-badge method-patch">PATCH</span> Return</a>
+
+        <p class="nav-title">Reference</p>
+        <a href="#status-codes">Status codes</a>
+        <a href="#error-format">Error format</a>
+        <a href="#postman">Postman</a>
+      </nav>
+
+      <!-- Content ----------------------------------------------------------->
+      <div class="docs-content">
+        <!-- Overview ------------------------------------------------------->
+        <section class="doc-group" id="overview">
+          <div class="doc-group-title">
+            <h2>Overview</h2>
+            <span>How the API is organised</span>
+          </div>
+
+          <div class="overview-card">
+            <h3>Resources</h3>
+            <table class="doc-table">
+              <thead>
+                <tr><th>Resource</th><th>URL</th><th>What it represents</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>/api/books</td><td><code>/api/books</code></td><td>Titles in the library catalog, including total and available copies.</td></tr>
+                <tr><td>students</td><td><code>/api/students</code></td><td>Library members. Each member is either a <code>student</code> or an <code>instructor</code>.</td></tr>
+                <tr><td>borrowings</td><td><code>/api/borrowings</code></td><td>Records that connect a student to a book, including due and return dates.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="overview-card">
+            <h3>REST principles used</h3>
+            <ul class="doc-list">
+              <li><strong>Stateless:</strong> the server keeps no session. A protected request sends a JWT every time.</li>
+              <li><strong>Resource-based URLs:</strong> nouns, not verbs. <code>/api/books/3</code> is a book; the HTTP method says what to do.</li>
+              <li><strong>HTTP methods:</strong> <code>GET</code> reads, <code>POST</code> creates, <code>PUT</code> replaces, <code>PATCH</code> partially updates, <code>DELETE</code> removes.</li>
+              <li><strong>JSON:</strong> every response body is JSON, including errors.</li>
+              <li><strong>Status codes:</strong> the meaning of each result is communicated by the HTTP status code.</li>
+            </ul>
+          </div>
+
+          <div class="overview-card">
+            <h3>Typical request–response flow</h3>
+            <div class="flow-steps">
+              <div class="flow-step"><strong>1. Client</strong><span>Browser or Postman sends method + URL + headers + optional JSON body.</span></div>
+              <div class="flow-step"><strong>2. Express</strong><span>Routes the URL, checks the JWT and role, validates the body.</span></div>
+              <div class="flow-step"><strong>3. SQLite</strong><span>Reads or writes the books, students, or borrowings tables.</span></div>
+              <div class="flow-step"><strong>4. Response</strong><span>JSON + status code returns to the client. Nothing is remembered between calls.</span></div>
+            </div>
+          </div>
+
+          <div class="overview-card">
+            <h3>Base URL and headers</h3>
+            <p>All endpoints below are relative to <code>http://localhost:3000</code>. Body requests use <code>Content-Type: application/json</code>. Protected requests use <code>Authorization: Bearer &lt;token&gt;</code>.</p>
+          </div>
+        </section>
+
+        <!-- Authentication ------------------------------------------------->
+        <section class="doc-group" id="authentication">
+          <div class="doc-group-title">
+            <h2>Authentication</h2>
+            <span>JWT, two roles</span>
+          </div>
+
+          <div class="overview-card">
+            <p class="doc-body-text">Authentication uses JSON Web Tokens (JWT). Log in with a student number or email plus password. The API returns a signed token that expires after 2 hours.</p>
+            <div class="flow-steps">
+              <div class="flow-step"><strong>1. Login</strong><span><code>POST /api/auth/login</code> with identifier + password.</span></div>
+              <div class="flow-step"><strong>2. Token</strong><span>The server signs a token containing user id, role, name, and student number.</span></div>
+              <div class="flow-step"><strong>3. Send</strong><span>The client adds <code>Authorization: Bearer &lt;token&gt;</code> to protected calls.</span></div>
+              <div class="flow-step"><strong>4. Verify</strong><span>Middleware verifies the signature and expiry on every request.</span></div>
+            </div>
+            <p class="doc-body-text" style="margin-top: 12px;">Missing, malformed, or expired tokens produce <strong>401 Unauthorized</strong>. A valid token without the required role produces <strong>403 Forbidden</strong>.</p>
+          </div>
+        </section>
+
+        <section class="doc-group" id="access-control">
+          <div class="doc-group-title">
+            <h2>Access control</h2>
+            <span>Who can do what</span>
+          </div>
+
+          <div class="overview-card">
+            <table class="doc-table">
+              <thead>
+                <tr><th>Action</th><th>Student</th><th>Instructor</th><th>Signed out</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>View / search books</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+                <tr><td>Add / edit / delete books</td><td>403</td><td>Yes</td><td>401</td></tr>
+                <tr><td>Read students</td><td>Own profile only</td><td>All members</td><td>401</td></tr>
+                <tr><td>Manage students</td><td>403</td><td>Yes</td><td>401</td></tr>
+                <tr><td>View borrowing records</td><td>Own records only</td><td>All records</td><td>401</td></tr>
+                <tr><td>Borrow a book</td><td>For themselves</td><td>For any student</td><td>401</td></tr>
+                <tr><td>Return a book</td><td>Own loans</td><td>Any loan</td><td>401</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Demo accounts ------------------------------------------------->
+        <section class="doc-group" id="demo-accounts">
+          <div class="doc-group-title">
+            <h2>Demo accounts</h2>
+            <span>Seeded on first run</span>
+          </div>
+
+          <div class="overview-card">
+            <table class="doc-table">
+              <thead>
+                <tr><th>Role</th><th>Student number</th><th>Email</th><th>Password</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>student</td><td><code>2024-00123</code></td><td><code>maria.santos@university.edu</code></td><td><code>student123</code></td></tr>
+                <tr><td>student</td><td><code>2024-00456</code></td><td><code>juan.delacruz@university.edu</code></td><td><code>student123</code></td></tr>
+                <tr><td>instructor</td><td><code>INST-001</code></td><td><code>ana.reyes@university.edu</code></td><td><code>instructor123</code></td></tr>
+              </tbody>
+            </table>
+            <p class="doc-note">Passwords are plain text in this classroom demo. Use hashing (e.g. bcrypt) and a secret environment variable in a real system.</p>
+          </div>
+        </section>
+
+        <!-- Auth endpoints ------------------------------------------------>
+        <section class="doc-group" id="auth-endpoints">
+          <div class="doc-group-title">
+            <h2>Authentication &amp; health</h2>
+            <span>3 endpoints</span>
+          </div>
+
+          <!-- Login -->
+          <article class="endpoint-doc" id="auth-login">
+            <div class="doc-endpoint-head">
+              <span class="method-badge method-post">POST</span>
+              <code class="doc-path">/api/auth/login</code>
+              <span class="doc-auth public">Public</span>
+            </div>
+            <p class="doc-desc">Checks a student number or email with a password, then returns a signed JWT and the public user profile.</p>
+
+            <p class="doc-subhead">Body parameters</p>
+            <table class="doc-table">
+              <thead><tr><th>Field</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td>identifier</td><td>string</td><td class="req">required</td><td>Student number or email address.</td></tr>
+                <tr><td>password</td><td>string</td><td class="req">required</td><td>Account password.</td></tr>
+              </tbody>
+            </table>
+
+            <p class="doc-subhead">Headers</p>
+            <div class="doc-headers"><code>Content-Type: application/json</code></div>
+
+            <div class="doc-examples">
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample request</span><span class="method-badge method-post">POST</span></div>
+                <pre>POST /api/auth/login HTTP/1.1
+Host: localhost:3000
+Content-Type: application/json
+
+{
+  "identifier": "2024-00123",
+  "password": "student123"
+}</pre>
+              </div>
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample response</span><span class="status-badge status-2xx">200 OK</span></div>
+                <pre>{
+  "success": true,
+  "message": "Login successful.",
+  "data": {
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "tokenType": "Bearer",
+    "expiresIn": "2h",
+    "user": {
+      "id": 1,
+      "studentNumber": "2024-00123",
+      "name": "Maria Santos",
+      "email": "maria.santos@university.edu",
+      "role": "student"
+    }
+  }
+}</pre>
+              </div>
+            </div>
+            <p class="doc-note">Errors: <code>400</code> missing fields, <code>401</code> wrong credentials.</p>
+          </article>
+
+          <!-- Current user -->
+          <article class="endpoint-doc" id="auth-me">
+            <div class="doc-endpoint-head">
+              <span class="method-badge method-get">GET</span>
+              <code class="doc-path">/api/auth/me</code>
+              <span class="doc-auth bearer">Bearer JWT</span>
+            </div>
+            <p class="doc-desc">Returns the profile of the account that owns the token. Useful for restoring a session.</p>
+
+            <p class="doc-subhead">Parameters</p>
+            <p class="doc-none">No path, query, or body parameters.</p>
+
+            <p class="doc-subhead">Headers</p>
+            <div class="doc-headers"><code>Authorization: Bearer &lt;token&gt;</code></div>
+
+            <div class="doc-examples">
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample request</span><span class="method-badge method-get">GET</span></div>
+                <pre>GET /api/auth/me HTTP/1.1
+Host: localhost:3000
+Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
+Accept: application/json</pre>
+              </div>
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample response</span><span class="status-badge status-2xx">200 OK</span></div>
+                <pre>{
+  "success": true,
+  "data": {
+    "id": 1,
+    "studentNumber": "2024-00123",
+    "name": "Maria Santos",
+    "email": "maria.santos@university.edu",
+    "role": "student"
+  }
+}</pre>
+              </div>
+            </div>
+            <p class="doc-note">Errors: <code>401</code> missing, invalid, or expired token.</p>
+          </article>
+
+          <!-- Health -->
+          <article class="endpoint-doc" id="health">
+            <div class="doc-endpoint-head">
+              <span class="method-badge method-get">GET</span>
+              <code class="doc-path">/api/health</code>
+              <span class="doc-auth public">Public</span>
+            </div>
+            <p class="doc-desc">Small health check used by the demo UI to show the “API online” indicator.</p>
+
+            <p class="doc-subhead">Parameters</p>
+            <p class="doc-none">No parameters.</p>
+
+            <p class="doc-subhead">Headers</p>
+            <p class="doc-none">None required.</p>
+
+            <div class="doc-examples">
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample request</span><span class="method-badge method-get">GET</span></div>
+                <pre>GET /api/health HTTP/1.1
+Host: localhost:3000</pre>
+              </div>
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample response</span><span class="status-badge status-2xx">200 OK</span></div>
+                <pre>{
+  "success": true,
+  "data": {
+    "status": "ok",
+    "service": "University Library REST API",
+    "time": "2026-12-09T02:14:00.000Z"
+  }
+}</pre>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Books --------------------------------------------------------->
+        <section class="doc-group" id="books">
+          <div class="doc-group-title">
+            <h2>Books</h2>
+            <span>5 endpoints</span>
+          </div>
+
+          <!-- List books -->
+          <article class="endpoint-doc" id="books-list">
+            <div class="doc-endpoint-head">
+              <span class="method-badge method-get">GET</span>
+              <code class="doc-path">/api/books</code>
+              <span class="doc-auth public">Public</span>
+            </div>
+            <p class="doc-desc">Lists the catalog and supports searching by title, author, or ISBN. Results are sorted by title.</p>
+
+            <p class="doc-subhead">Query parameters</p>
+            <table class="doc-table">
+              <thead><tr><th>Parameter</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td>search</td><td>string</td><td class="opt">optional</td><td>Case-insensitive text matched against title, author, or ISBN.</td></tr>
+                <tr><td>category</td><td>string</td><td class="opt">optional</td><td>Exact category name (case-insensitive).</td></tr>
+                <tr><td>available</td><td>boolean</td><td class="opt">optional</td><td><code>true</code> = at least one copy free; <code>false</code> = all copies out.</td></tr>
+              </tbody>
+            </table>
+
+            <p class="doc-subhead">Headers</p>
+            <div class="doc-headers"><code>Accept: application/json</code></div>
+
+            <div class="doc-examples">
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample request</span><span class="method-badge method-get">GET</span></div>
+                <pre>GET /api/books?search=clean HTTP/1.1
+Host: localhost:3000
+Accept: application/json</pre>
+              </div>
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample response</span><span class="status-badge status-2xx">200 OK</span></div>
+                <pre>{
+  "success": true,
+  "data": [
+    {
+      "id": 1,
+      "isbn": "978-0132350884",
+      "title": "Clean Code",
+      "author": "Robert C. Martin",
+      "category": "Software Engineering",
+      "totalCopies": 2,
+      "availableCopies": 1,
+      "createdAt": "2026-12-09T02:14:00.000Z"
+    }
+  ],
+  "meta": {
+    "count": 1,
+    "search": "clean"
+  }
+}</pre>
+              </div>
+            </div>
+            <p class="doc-note">Errors: <code>400</code> if <code>search</code> is over 100 characters or <code>available</code> is not true/false.</p>
+          </article>
+
+          <!-- Get book -->
+          <article class="endpoint-doc" id="books-get">
+            <div class="doc-endpoint-head">
+              <span class="method-badge method-get">GET</span>
+              <code class="doc-path">/api/books/:id</code>
+              <span class="doc-auth public">Public</span>
+            </div>
+            <p class="doc-desc">Returns one book by its numeric id.</p>
+
+            <p class="doc-subhead">Path parameters</p>
+            <table class="doc-table">
+              <thead><tr><th>Parameter</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+              <tbody><tr><td>id</td><td>integer</td><td class="req">required</td><td>Book id (positive integer).</td></tr></tbody>
+            </table>
+
+            <p class="doc-subhead">Headers</p>
+            <div class="doc-headers"><code>Accept: application/json</code></div>
+
+            <div class="doc-examples">
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample request</span><span class="method-badge method-get">GET</span></div>
+                <pre>GET /api/books/1 HTTP/1.1
+Host: localhost:3000
+Accept: application/json</pre>
+              </div>
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample response</span><span class="status-badge status-2xx">200 OK</span></div>
+                <pre>{
+  "success": true,
+  "data": {
+    "id": 1,
+    "isbn": "978-0132350884",
+    "title": "Clean Code",
+    "author": "Robert C. Martin",
+    "category": "Software Engineering",
+    "totalCopies": 2,
+    "availableCopies": 1,
+    "createdAt": "2026-12-09T02:14:00.000Z"
+  }
+}</pre>
+              </div>
+            </div>
+            <p class="doc-note">Errors: <code>400</code> non-numeric id, <code>404</code> book not found.</p>
+          </article>
+
+          <!-- Create book -->
+          <article class="endpoint-doc" id="books-create">
+            <div class="doc-endpoint-head">
+              <span class="method-badge method-post">POST</span>
+              <code class="doc-path">/api/books</code>
+              <span class="doc-auth instructor">Instructor JWT</span>
+            </div>
+            <p class="doc-desc">Adds a book to the catalog. New copies all start as available.</p>
+
+            <p class="doc-subhead">Body parameters</p>
+            <table class="doc-table">
+              <thead><tr><th>Field</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td>isbn</td><td>string</td><td class="req">required</td><td>Unique ISBN, up to 32 characters.</td></tr>
+                <tr><td>title</td><td>string</td><td class="req">required</td><td>Book title.</td></tr>
+                <tr><td>author</td><td>string</td><td class="req">required</td><td>Author name.</td></tr>
+                <tr><td>category</td><td>string</td><td class="opt">optional</td><td>Defaults to <code>General</code>.</td></tr>
+                <tr><td>totalCopies</td><td>integer</td><td class="req">required</td><td>Between 1 and 999.</td></tr>
+              </tbody>
+            </table>
+
+            <p class="doc-subhead">Headers</p>
+            <div class="doc-headers"><code>Content-Type: application/json</code><code>Authorization: Bearer &lt;instructor-token&gt;</code></div>
+
+            <div class="doc-examples">
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample request</span><span class="method-badge method-post">POST</span></div>
+                <pre>POST /api/books HTTP/1.1
+Host: localhost:3000
+Content-Type: application/json
+Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
+
+{
+  "isbn": "978-1491950357",
+  "title": "Designing Data-Intensive Applications",
+  "author": "Martin Kleppmann",
+  "category": "Databases",
+  "totalCopies": 2
+}</pre>
+              </div>
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample response</span><span class="status-badge status-2xx">201 Created</span></div>
+                <pre>{
+  "success": true,
+  "message": "Book created.",
+  "data": {
+    "id": 9,
+    "isbn": "978-1491950357",
+    "title": "Designing Data-Intensive Applications",
+    "author": "Martin Kleppmann",
+    "category": "Databases",
+    "totalCopies": 2,
+    "availableCopies": 2,
+    "createdAt": "2026-12-09T02:20:00.000Z"
+  }
+}</pre>
+              </div>
+            </div>
+            <p class="doc-note">Response header: <code>Location: /api/books/9</code>. Errors: <code>400</code> validation / duplicate ISBN, <code>401</code> no token, <code>403</code> student token.</p>
+          </article>
+
+          <!-- Update book -->
+          <article class="endpoint-doc" id="books-update">
+            <div class="doc-endpoint-head">
+              <span class="method-badge method-put">PUT</span>
+              <code class="doc-path">/api/books/:id</code>
+              <span class="doc-auth instructor">Instructor JWT</span>
+            </div>
+            <p class="doc-desc">Replaces the editable fields of a book. If <code>totalCopies</code> changes, copies currently on loan stay accounted for.</p>
+
+            <p class="doc-subhead">Path + body parameters</p>
+            <table class="doc-table">
+              <thead><tr><th>Field</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td>id</td><td>integer</td><td class="req">path</td><td>Book id.</td></tr>
+                <tr><td>isbn</td><td>string</td><td class="req">required</td><td>Unique ISBN.</td></tr>
+                <tr><td>title</td><td>string</td><td class="req">required</td><td>Book title.</td></tr>
+                <tr><td>author</td><td>string</td><td class="req">required</td><td>Author name.</td></tr>
+                <tr><td>category</td><td>string</td><td class="opt">optional</td><td>Defaults to <code>General</code>.</td></tr>
+                <tr><td>totalCopies</td><td>integer</td><td class="req">required</td><td>Must be at least the number of copies on loan.</td></tr>
+              </tbody>
+            </table>
+
+            <p class="doc-subhead">Headers</p>
+            <div class="doc-headers"><code>Content-Type: application/json</code><code>Authorization: Bearer &lt;instructor-token&gt;</code></div>
+
+            <div class="doc-examples">
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample request</span><span class="method-badge method-put">PUT</span></div>
+                <pre>PUT /api/books/1 HTTP/1.1
+Host: localhost:3000
+Content-Type: application/json
+Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
+
+{
+  "isbn": "978-0132350884",
+  "title": "Clean Code",
+  "author": "Robert C. Martin",
+  "category": "Software Engineering",
+  "totalCopies": 3
+}</pre>
+              </div>
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample response</span><span class="status-badge status-2xx">200 OK</span></div>
+                <pre>{
+  "success": true,
+  "message": "Book updated.",
+  "data": {
+    "id": 1,
+    "isbn": "978-0132350884",
+    "title": "Clean Code",
+    "author": "Robert C. Martin",
+    "category": "Software Engineering",
+    "totalCopies": 3,
+    "availableCopies": 2,
+    "createdAt": "2026-12-09T02:14:00.000Z"
+  }
+}</pre>
+              </div>
+            </div>
+            <p class="doc-note">Errors: <code>400</code> validation / fewer copies than active loans, <code>401</code>, <code>403</code>, <code>404</code>.</p>
+          </article>
+
+          <!-- Delete book -->
+          <article class="endpoint-doc" id="books-delete">
+            <div class="doc-endpoint-head">
+              <span class="method-badge method-delete">DELETE</span>
+              <code class="doc-path">/api/books/:id</code>
+              <span class="doc-auth instructor">Instructor JWT</span>
+            </div>
+            <p class="doc-desc">Deletes a book. A book that is currently borrowed cannot be deleted. Old returned borrowing history for the book is removed with it.</p>
+
+            <p class="doc-subhead">Path parameters</p>
+            <table class="doc-table">
+              <thead><tr><th>Parameter</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+              <tbody><tr><td>id</td><td>integer</td><td class="req">required</td><td>Book id.</td></tr></tbody>
+            </table>
+
+            <p class="doc-subhead">Headers</p>
+            <div class="doc-headers"><code>Authorization: Bearer &lt;instructor-token&gt;</code></div>
+
+            <div class="doc-examples">
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample request</span><span class="method-badge method-delete">DELETE</span></div>
+                <pre>DELETE /api/books/9 HTTP/1.1
+Host: localhost:3000
+Authorization: Bearer eyJhbGciOiJIUzI1NiIs...</pre>
+              </div>
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample response</span><span class="status-badge status-2xx">200 OK</span></div>
+                <pre>{
+  "success": true,
+  "message": "Book 9 deleted.",
+  "data": {
+    "id": 9
+  }
+}</pre>
+              </div>
+            </div>
+            <p class="doc-note">Errors: <code>400</code> book is on loan, <code>401</code>, <code>403</code>, <code>404</code>.</p>
+          </article>
+        </section>
+
+        <!-- Students ------------------------------------------------------>
+        <section class="doc-group" id="students">
+          <div class="doc-group-title">
+            <h2>Students</h2>
+            <span>5 endpoints</span>
+          </div>
+
+          <!-- List students -->
+          <article class="endpoint-doc" id="students-list">
+            <div class="doc-endpoint-head">
+              <span class="method-badge method-get">GET</span>
+              <code class="doc-path">/api/students</code>
+              <span class="doc-auth instructor">Instructor JWT</span>
+            </div>
+            <p class="doc-desc">Lists all library members. Passwords are never included in any response.</p>
+
+            <p class="doc-subhead">Parameters</p>
+            <p class="doc-none">No path, query, or body parameters.</p>
+
+            <p class="doc-subhead">Headers</p>
+            <div class="doc-headers"><code>Authorization: Bearer &lt;instructor-token&gt;</code></div>
+
+            <div class="doc-examples">
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample request</span><span class="method-badge method-get">GET</span></div>
+                <pre>GET /api/students HTTP/1.1
+Host: localhost:3000
+Authorization: Bearer eyJhbGciOiJIUzI1NiIs...</pre>
+              </div>
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample response</span><span class="status-badge status-2xx">200 OK</span></div>
+                <pre>{
+  "success": true,
+  "data": [
+    {
+      "id": 3,
+      "studentNumber": "INST-001",
+      "name": "Prof. Ana Reyes",
+      "email": "ana.reyes@university.edu",
+      "role": "instructor"
+    },
+    {
+      "id": 2,
+      "studentNumber": "2024-00456",
+      "name": "Juan Dela Cruz",
+      "email": "juan.delacruz@university.edu",
+      "role": "student"
+    },
+    {
+      "id": 1,
+      "studentNumber": "2024-00123",
+      "name": "Maria Santos",
+      "email": "maria.santos@university.edu",
+      "role": "student"
+    }
+  ],
+  "meta": { "count": 3 }
+}</pre>
+              </div>
+            </div>
+            <p class="doc-note">Errors: <code>401</code> no token, <code>403</code> student token.</p>
+          </article>
+
+          <!-- Get student -->
+          <article class="endpoint-doc" id="students-get">
+            <div class="doc-endpoint-head">
+              <span class="method-badge method-get">GET</span>
+              <code class="doc-path">/api/students/:id</code>
+              <span class="doc-auth bearer">Bearer JWT</span>
+            </div>
+            <p class="doc-desc">Returns one member. Instructors may read anyone; a student may read only their own record.</p>
+
+            <p class="doc-subhead">Path parameters</p>
+            <table class="doc-table">
+              <thead><tr><th>Parameter</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+              <tbody><tr><td>id</td><td>integer</td><td class="req">required</td><td>Student id.</td></tr></tbody>
+            </table>
+
+            <p class="doc-subhead">Headers</p>
+            <div class="doc-headers"><code>Authorization: Bearer &lt;token&gt;</code></div>
+
+            <div class="doc-examples">
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample request</span><span class="method-badge method-get">GET</span></div>
+                <pre>GET /api/students/1 HTTP/1.1
+Host: localhost:3000
+Authorization: Bearer eyJhbGciOiJIUzI1NiIs...</pre>
+              </div>
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample response</span><span class="status-badge status-2xx">200 OK</span></div>
+                <pre>{
+  "success": true,
+  "data": {
+    "id": 1,
+    "studentNumber": "2024-00123",
+    "name": "Maria Santos",
+    "email": "maria.santos@university.edu",
+    "role": "student"
+  }
+}</pre>
+              </div>
+            </div>
+            <p class="doc-note">Errors: <code>400</code> bad id, <code>401</code>, <code>403</code> another student's record, <code>404</code>.</p>
+          </article>
+
+          <!-- Create student -->
+          <article class="endpoint-doc" id="students-create">
+            <div class="doc-endpoint-head">
+              <span class="method-badge method-post">POST</span>
+              <code class="doc-path">/api/students</code>
+              <span class="doc-auth instructor">Instructor JWT</span>
+            </div>
+            <p class="doc-desc">Registers a new library member (student or instructor).</p>
+
+            <p class="doc-subhead">Body parameters</p>
+            <table class="doc-table">
+              <thead><tr><th>Field</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td>studentNumber</td><td>string</td><td class="req">required</td><td>Unique student number, up to 30 characters.</td></tr>
+                <tr><td>name</td><td>string</td><td class="req">required</td><td>Full name.</td></tr>
+                <tr><td>email</td><td>string</td><td class="req">required</td><td>Unique valid email address.</td></tr>
+                <tr><td>role</td><td>string</td><td class="req">required</td><td><code>student</code> or <code>instructor</code>.</td></tr>
+                <tr><td>password</td><td>string</td><td class="req">required</td><td>At least 6 characters.</td></tr>
+              </tbody>
+            </table>
+
+            <p class="doc-subhead">Headers</p>
+            <div class="doc-headers"><code>Content-Type: application/json</code><code>Authorization: Bearer &lt;instructor-token&gt;</code></div>
+
+            <div class="doc-examples">
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample request</span><span class="method-badge method-post">POST</span></div>
+                <pre>POST /api/students HTTP/1.1
+Host: localhost:3000
+Content-Type: application/json
+Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
+
+{
+  "studentNumber": "2024-00789",
+  "name": "Alex Cruz",
+  "email": "alex.cruz@university.edu",
+  "role": "student",
+  "password": "alex12345"
+}</pre>
+              </div>
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample response</span><span class="status-badge status-2xx">201 Created</span></div>
+                <pre>{
+  "success": true,
+  "message": "Student created.",
+  "data": {
+    "id": 4,
+    "studentNumber": "2024-00789",
+    "name": "Alex Cruz",
+    "email": "alex.cruz@university.edu",
+    "role": "student"
+  }
+}</pre>
+              </div>
+            </div>
+            <p class="doc-note">Response header: <code>Location: /api/students/4</code>. Errors: <code>400</code> validation / duplicate, <code>401</code>, <code>403</code>.</p>
+          </article>
+
+          <!-- Update student -->
+          <article class="endpoint-doc" id="students-update">
+            <div class="doc-endpoint-head">
+              <span class="method-badge method-put">PUT</span>
+              <code class="doc-path">/api/students/:id</code>
+              <span class="doc-auth instructor">Instructor JWT</span>
+            </div>
+            <p class="doc-desc">Updates a member's details. Leave <code>password</code> blank or omit it to keep the existing password.</p>
+
+            <p class="doc-subhead">Path + body parameters</p>
+            <table class="doc-table">
+              <thead><tr><th>Field</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td>id</td><td>integer</td><td class="req">path</td><td>Student id.</td></tr>
+                <tr><td>studentNumber</td><td>string</td><td class="req">required</td><td>Unique student number.</td></tr>
+                <tr><td>name</td><td>string</td><td class="req">required</td><td>Full name.</td></tr>
+                <tr><td>email</td><td>string</td><td class="req">required</td><td>Unique valid email.</td></tr>
+                <tr><td>role</td><td>string</td><td class="req">required</td><td><code>student</code> or <code>instructor</code>.</td></tr>
+                <tr><td>password</td><td>string</td><td class="opt">optional</td><td>At least 6 characters when provided.</td></tr>
+              </tbody>
+            </table>
+
+            <p class="doc-subhead">Headers</p>
+            <div class="doc-headers"><code>Content-Type: application/json</code><code>Authorization: Bearer &lt;instructor-token&gt;</code></div>
+
+            <div class="doc-examples">
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample request</span><span class="method-badge method-put">PUT</span></div>
+                <pre>PUT /api/students/2 HTTP/1.1
+Host: localhost:3000
+Content-Type: application/json
+Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
+
+{
+  "studentNumber": "2024-00456",
+  "name": "Juan Dela Cruz",
+  "email": "juan.delacruz@university.edu",
+  "role": "student"
+}</pre>
+              </div>
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample response</span><span class="status-badge status-2xx">200 OK</span></div>
+                <pre>{
+  "success": true,
+  "message": "Student updated.",
+  "data": {
+    "id": 2,
+    "studentNumber": "2024-00456",
+    "name": "Juan Dela Cruz",
+    "email": "juan.delacruz@university.edu",
+    "role": "student"
+  }
+}</pre>
+              </div>
+            </div>
+            <p class="doc-note">Errors: <code>400</code> validation / duplicate, <code>401</code>, <code>403</code>, <code>404</code>.</p>
+          </article>
+
+          <!-- Delete student -->
+          <article class="endpoint-doc" id="students-delete">
+            <div class="doc-endpoint-head">
+              <span class="method-badge method-delete">DELETE</span>
+              <code class="doc-path">/api/students/:id</code>
+              <span class="doc-auth instructor">Instructor JWT</span>
+            </div>
+            <p class="doc-desc">Deletes a member. Active borrowing records block deletion. You cannot delete the account you are signed in with.</p>
+
+            <p class="doc-subhead">Path parameters</p>
+            <table class="doc-table">
+              <thead><tr><th>Parameter</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+              <tbody><tr><td>id</td><td>integer</td><td class="req">required</td><td>Student id.</td></tr></tbody>
+            </table>
+
+            <p class="doc-subhead">Headers</p>
+            <div class="doc-headers"><code>Authorization: Bearer &lt;instructor-token&gt;</code></div>
+
+            <div class="doc-examples">
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample request</span><span class="method-badge method-delete">DELETE</span></div>
+                <pre>DELETE /api/students/4 HTTP/1.1
+Host: localhost:3000
+Authorization: Bearer eyJhbGciOiJIUzI1NiIs...</pre>
+              </div>
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample response</span><span class="status-badge status-2xx">200 OK</span></div>
+                <pre>{
+  "success": true,
+  "message": "Student 4 deleted.",
+  "data": {
+    "id": 4
+  }
+}</pre>
+              </div>
+            </div>
+            <p class="doc-note">Errors: <code>400</code> active loans or own account, <code>401</code>, <code>403</code>, <code>404</code>.</p>
+          </article>
+        </section>
+
+        <!-- Borrowings ---------------------------------------------------->
+        <section class="doc-group" id="borrowings">
+          <div class="doc-group-title">
+            <h2>Borrowing records</h2>
+            <span>4 endpoints</span>
+          </div>
+
+          <!-- List borrowings -->
+          <article class="endpoint-doc" id="borrowings-list">
+            <div class="doc-endpoint-head">
+              <span class="method-badge method-get">GET</span>
+              <code class="doc-path">/api/borrowings</code>
+              <span class="doc-auth bearer">Bearer JWT</span>
+            </div>
+            <p class="doc-desc">Lists borrowing history. Instructors see every record; students automatically see only their own.</p>
+
+            <p class="doc-subhead">Query parameters</p>
+            <table class="doc-table">
+              <thead><tr><th>Parameter</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td>status</td><td>string</td><td class="opt">optional</td><td><code>borrowed</code> (active) or <code>returned</code>.</td></tr>
+                <tr><td>studentId</td><td>integer</td><td class="opt">optional</td><td>Instructors only. Students may only request their own id.</td></tr>
+              </tbody>
+            </table>
+
+            <p class="doc-subhead">Headers</p>
+            <div class="doc-headers"><code>Authorization: Bearer &lt;token&gt;</code></div>
+
+            <div class="doc-examples">
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample request</span><span class="method-badge method-get">GET</span></div>
+                <pre>GET /api/borrowings?status=borrowed HTTP/1.1
+Host: localhost:3000
+Authorization: Bearer eyJhbGciOiJIUzI1NiIs...</pre>
+              </div>
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample response</span><span class="status-badge status-2xx">200 OK</span></div>
+                <pre>{
+  "success": true,
+  "data": [
+    {
+      "id": 1,
+      "bookId": 1,
+      "bookTitle": "Clean Code",
+      "bookIsbn": "978-0132350884",
+      "studentId": 1,
+      "studentName": "Maria Santos",
+      "studentNumber": "2024-00123",
+      "borrowedAt": "2026-12-06T02:14:00.000Z",
+      "dueAt": "2026-12-20T02:14:00.000Z",
+      "returnedAt": null,
+      "status": "borrowed"
+    }
+  ],
+  "meta": {
+    "count": 1,
+    "status": "borrowed"
+  }
+}</pre>
+              </div>
+            </div>
+            <p class="doc-note">Errors: <code>400</code> bad status or studentId, <code>401</code>, <code>403</code> another student's records.</p>
+          </article>
+
+          <!-- Get borrowing -->
+          <article class="endpoint-doc" id="borrowings-get">
+            <div class="doc-endpoint-head">
+              <span class="method-badge method-get">GET</span>
+              <code class="doc-path">/api/borrowings/:id</code>
+              <span class="doc-auth bearer">Bearer JWT</span>
+            </div>
+            <p class="doc-desc">Returns one borrowing record. The owner (student) or any instructor may read it.</p>
+
+            <p class="doc-subhead">Path parameters</p>
+            <table class="doc-table">
+              <thead><tr><th>Parameter</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+              <tbody><tr><td>id</td><td>integer</td><td class="req">required</td><td>Borrowing id.</td></tr></tbody>
+            </table>
+
+            <p class="doc-subhead">Headers</p>
+            <div class="doc-headers"><code>Authorization: Bearer &lt;token&gt;</code></div>
+
+            <div class="doc-examples">
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample request</span><span class="method-badge method-get">GET</span></div>
+                <pre>GET /api/borrowings/1 HTTP/1.1
+Host: localhost:3000
+Authorization: Bearer eyJhbGciOiJIUzI1NiIs...</pre>
+              </div>
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample response</span><span class="status-badge status-2xx">200 OK</span></div>
+                <pre>{
+  "success": true,
+  "data": {
+    "id": 1,
+    "bookId": 1,
+    "bookTitle": "Clean Code",
+    "bookIsbn": "978-0132350884",
+    "studentId": 1,
+    "studentName": "Maria Santos",
+    "studentNumber": "2024-00123",
+    "borrowedAt": "2026-12-06T02:14:00.000Z",
+    "dueAt": "2026-12-20T02:14:00.000Z",
+    "returnedAt": null,
+    "status": "borrowed"
+  }
+}</pre>
+              </div>
+            </div>
+            <p class="doc-note">Errors: <code>400</code> bad id, <code>401</code>, <code>403</code> not the owner, <code>404</code>.</p>
+          </article>
+
+          <!-- Borrow -->
+          <article class="endpoint-doc" id="borrowings-create">
+            <div class="doc-endpoint-head">
+              <span class="method-badge method-post">POST</span>
+              <code class="doc-path">/api/borrowings</code>
+              <span class="doc-auth bearer">Bearer JWT</span>
+            </div>
+            <p class="doc-desc">Creates a borrowing record (borrows a book). It decreases the book's available copies by one and sets a 14-day due date.</p>
+
+            <p class="doc-subhead">Body parameters</p>
+            <table class="doc-table">
+              <thead><tr><th>Field</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td>bookId</td><td>integer</td><td class="req">required</td><td>Id of the book to borrow.</td></tr>
+                <tr><td>studentId</td><td>integer</td><td class="opt">optional</td><td>Instructors may borrow on behalf of a student. Students may only use their own id (or omit it).</td></tr>
+              </tbody>
+            </table>
+
+            <p class="doc-subhead">Headers</p>
+            <div class="doc-headers"><code>Content-Type: application/json</code><code>Authorization: Bearer &lt;token&gt;</code></div>
+
+            <div class="doc-examples">
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample request</span><span class="method-badge method-post">POST</span></div>
+                <pre>POST /api/borrowings HTTP/1.1
+Host: localhost:3000
+Content-Type: application/json
+Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
+
+{
+  "bookId": 3
+}</pre>
+              </div>
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample response</span><span class="status-badge status-2xx">201 Created</span></div>
+                <pre>{
+  "success": true,
+  "message": "Borrowed \"Introduction to Algorithms\". Due 2026-12-23.",
+  "data": {
+    "id": 3,
+    "bookId": 3,
+    "bookTitle": "Introduction to Algorithms",
+    "bookIsbn": "978-0262046305",
+    "studentId": 1,
+    "studentName": "Maria Santos",
+    "studentNumber": "2024-00123",
+    "borrowedAt": "2026-12-09T02:25:00.000Z",
+    "dueAt": "2026-12-23T02:25:00.000Z",
+    "returnedAt": null,
+    "status": "borrowed"
+  }
+}</pre>
+              </div>
+            </div>
+            <p class="doc-note">Response header: <code>Location: /api/borrowings/3</code>. Errors: <code>400</code> missing bookId, no copies, or duplicate active loan; <code>401</code>; <code>403</code> borrowing for someone else; <code>404</code> book or student.</p>
+          </article>
+
+          <!-- Return -->
+          <article class="endpoint-doc" id="borrowings-return">
+            <div class="doc-endpoint-head">
+              <span class="method-badge method-patch">PATCH</span>
+              <code class="doc-path">/api/borrowings/:id/return</code>
+              <span class="doc-auth bearer">Bearer JWT</span>
+            </div>
+            <p class="doc-desc">Marks a borrowing record as returned, sets <code>returnedAt</code>, and increases the book's available copies by one.</p>
+
+            <p class="doc-subhead">Path parameters</p>
+            <table class="doc-table">
+              <thead><tr><th>Parameter</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+              <tbody><tr><td>id</td><td>integer</td><td class="req">required</td><td>Borrowing record id.</td></tr></tbody>
+            </table>
+
+            <p class="doc-subhead">Headers</p>
+            <div class="doc-headers"><code>Authorization: Bearer &lt;token&gt;</code></div>
+
+            <div class="doc-examples">
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample request</span><span class="method-badge method-patch">PATCH</span></div>
+                <pre>PATCH /api/borrowings/1/return HTTP/1.1
+Host: localhost:3000
+Authorization: Bearer eyJhbGciOiJIUzI1NiIs...</pre>
+              </div>
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Sample response</span><span class="status-badge status-2xx">200 OK</span></div>
+                <pre>{
+  "success": true,
+  "message": "Book returned successfully.",
+  "data": {
+    "id": 1,
+    "bookId": 1,
+    "bookTitle": "Clean Code",
+    "bookIsbn": "978-0132350884",
+    "studentId": 1,
+    "studentName": "Maria Santos",
+    "studentNumber": "2024-00123",
+    "borrowedAt": "2026-12-06T02:14:00.000Z",
+    "dueAt": "2026-12-20T02:14:00.000Z",
+    "returnedAt": "2026-12-09T02:30:00.000Z",
+    "status": "returned"
+  }
+}</pre>
+              </div>
+            </div>
+            <p class="doc-note">Errors: <code>400</code> already returned, <code>401</code>, <code>403</code> not your loan, <code>404</code>.</p>
+          </article>
+        </section>
+
+        <!-- Status codes -------------------------------------------------->
+        <section class="doc-group" id="status-codes">
+          <div class="doc-group-title">
+            <h2>Status codes</h2>
+            <span>What each response means</span>
+          </div>
+
+          <div class="overview-card">
+            <table class="doc-table status-table">
+              <thead><tr><th>Code</th><th>Meaning</th><th>When this API returns it</th></tr></thead>
+              <tbody>
+                <tr><td><span class="status-code ok">200</span></td><td>OK</td><td>Successful GET, PUT, PATCH, or DELETE.</td></tr>
+                <tr><td><span class="status-code ok">201</span></td><td>Created</td><td>A book, student, or borrowing record was created.</td></tr>
+                <tr><td><span class="status-code client">400</span></td><td>Bad Request</td><td>Validation errors, invalid JSON, unavailable book, already returned, or a delete blocked by active loans.</td></tr>
+                <tr><td><span class="status-code client">401</span></td><td>Unauthorized</td><td>Missing, malformed, invalid, or expired JWT; wrong login credentials.</td></tr>
+                <tr><td><span class="status-code client">403</span></td><td>Forbidden</td><td>Valid token but wrong role, or a student accessing someone else's data.</td></tr>
+                <tr><td><span class="status-code client">404</span></td><td>Not Found</td><td>The requested book, student, borrowing record, or route does not exist.</td></tr>
+                <tr><td><span class="status-code server">500</span></td><td>Internal Server Error</td><td>An unexpected server/database error. Details are logged on the server, not exposed.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Error format -------------------------------------------------->
+        <section class="doc-group" id="error-format">
+          <div class="doc-group-title">
+            <h2>Error format</h2>
+            <span>Every error is JSON</span>
+          </div>
+
+          <div class="overview-card">
+            <p class="doc-body-text">Validation failures may include a <code>details</code> array with one message per problem.</p>
+            <div class="doc-examples" style="grid-template-columns: 1fr 1fr;">
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Generic error</span><span class="status-badge status-4xx">404</span></div>
+                <pre>{
+  "success": false,
+  "error": {
+    "status": 404,
+    "message": "Book 99 was not found."
+  }
+}</pre>
+              </div>
+              <div class="code-panel">
+                <div class="code-panel-head"><span>Validation error</span><span class="status-badge status-4xx">400</span></div>
+                <pre>{
+  "success": false,
+  "error": {
+    "status": 400,
+    "message": "Validation failed.",
+    "details": [
+      "title is required.",
+      "totalCopies must be a whole number between 1 and 999."
+    ]
+  }
+}</pre>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Postman ------------------------------------------------------->
+        <section class="doc-group" id="postman">
+          <div class="doc-group-title">
+            <h2>Postman</h2>
+            <span>Ready-made collection</span>
+          </div>
+
+          <div class="overview-card">
+            <p class="doc-body-text">Import <code>postman_collection.json</code> from the project folder (or download it with the button above).</p>
+            <ul class="doc-list">
+              <li>Run <strong>Auth → Login as student</strong> and <strong>Login as instructor</strong> first; the tests save tokens into collection variables automatically.</li>
+              <li>The collection variable <code>baseUrl</code> defaults to <code>http://localhost:3000</code>.</li>
+              <li>Folders are split by role, plus an <strong>Error demos</strong> folder for 400, 401, 403, and 404 responses.</li>
+            </ul>
+          </div>
+        </section>
+
+        <footer class="docs-footer">
+          <span>UniShelf · Laboratory 4 · Topic 3: REST API</span>
+          <span><a href="/">Demo UI</a> · <a href="/docs">Reference</a></span>
+        </footer>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
