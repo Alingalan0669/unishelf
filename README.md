@@ -1,42 +1,80 @@
-# UniShelf — University Library REST API
+# UniShelf - University Library CRUD API
 
-**Laboratory 4 · Topic 3: REST API (Representational State Transfer)**
+**Laboratory 5: API Development**
 
-A university library system where **students browse available books, search for a title, borrow a book, and return it**. Instructors act as library managers: they add, update, and delete books and members.
+A university library system where students browse books, search the catalog, borrow a copy, and return it. Instructors act as library managers: they create, read, update, and delete books, members, and borrowing records.
 
-The project is intentionally small and beginner-friendly:
+The project intentionally keeps the existing stack:
 
-- **Backend:** Node.js + Express (REST API, JSON responses)
-- **Frontend:** plain HTML, CSS, and JavaScript (one page, served by Express)
-- **Database:** SQLite through `better-sqlite3`, with seed data
-- **Auth:** JWT (JSON Web Token) with `student` and `instructor` roles
+- **Backend:** Node.js + Express 4
+- **Database:** SQLite through `better-sqlite3` (real file on disk)
+- **Frontend:** plain HTML, CSS, and JavaScript served by Express
+- **Auth:** JWT bearer tokens with `student` and `instructor` roles
 - **No paid services or API keys**
+
+Every resource has full CRUD:
+
+| Resource | Collection route |
+|---|---|
+| Books | `/api/books` |
+| Students / members | `/api/students` |
+| Borrowing records | `/api/borrowings` |
 
 ---
 
-## 1. Quick start
+## 1. Installation
 
-Requirements: **Node.js 20 or newer** (tested on Node 24) and npm.
+Requirements: **Node.js 20 or newer** and npm.
 
 ```bash
 npm install
+```
+
+The native SQLite driver (`better-sqlite3`) is installed by npm. If it needs rebuilding on your machine:
+
+```bash
+npm rebuild better-sqlite3
+```
+
+---
+
+## 2. Run the project
+
+```bash
 npm start
+```
+
+For auto-restart during development:
+
+```bash
+npm run dev
 ```
 
 Then open:
 
 | URL | What it is |
 |---|---|
-| <http://localhost:3000> | The demo UI |
-| <http://localhost:3000/docs> | Endpoint reference (all 17 endpoints) |
-| <http://localhost:3000/postman_collection.json> | Download the Postman collection |
+| <http://localhost:3000> | Demo UI with a live request/response panel |
+| <http://localhost:3000/docs> | Full API reference |
 | <http://localhost:3000/api/health> | API health check |
+| <http://localhost:3000/postman_collection.json> | Download the Postman collection |
 
-The SQLite database (`library.db`) and all seed data are created automatically on the first run.
+On first run, `library.db` is created automatically with the schema and seed data.
+
+### Change the port or database path
+
+PowerShell:
+
+```powershell
+$env:PORT=4000; npm start
+$env:DB_PATH="C:\temp\unishelf-test.db"; npm start
+```
+
+The demo UI uses relative URLs, so it keeps working on a different port.
 
 ### Reset the demo data
 
-Stop the server, delete the database file, then start again:
+Stop the server, delete the database files, then start again:
 
 ```powershell
 Remove-Item library.db, library.db-wal, library.db-shm -ErrorAction SilentlyContinue
@@ -45,7 +83,7 @@ npm start
 
 ---
 
-## 2. Demo accounts
+## 3. Demo accounts
 
 | Role | Student number | Email | Password |
 |---|---|---|---|
@@ -55,93 +93,138 @@ npm start
 
 The login form accepts **either** the student number or the email address.
 
-Seeded books include *Clean Code*, *Introduction to Algorithms*, *The Pragmatic Programmer*, *Database System Concepts*, and more. Maria already has *Clean Code* on loan; Juan has one returned record. This gives the borrowing history something to show immediately.
-
 ---
 
-## 3. Project structure
+## 4. Project structure
 
 ```text
-Integ2/
-├── server.js                 # Express app: middleware, routes, error handler
-├── db.js                     # SQLite schema + seed data
-├── utils.js                  # sendError() + id parsing helpers
-├── middleware/
-│   └── auth.js               # JWT signing, requireAuth, requireInstructor
+UnishelfL5/
+├── server.js                     # Express app, static files, error middleware
+├── package.json
+├── utils.js                      # Error, pagination, and validation helpers
+├── db/
+│   └── index.js                  # SQLite connection, schema, seed data
+├── controllers/
+│   ├── authController.js         # Login and current-user logic
+│   ├── booksController.js        # Book CRUD + pagination/search
+│   ├── studentsController.js     # Student CRUD + pagination/search
+│   └── borrowingsController.js   # Borrowing CRUD + copy availability
 ├── routes/
-│   ├── auth.js               # POST /api/auth/login, GET /api/auth/me
-│   ├── books.js              # CRUD for /api/books
-│   ├── students.js           # CRUD for /api/students
-│   └── borrowings.js         # Borrow + return + history
+│   ├── auth.js                   # /api/auth
+│   ├── books.js                  # /api/books
+│   ├── students.js               # /api/students
+│   └── borrowings.js             # /api/borrowings
+├── middleware/
+│   ├── auth.js                   # JWT verification and role checks
+│   └── errorHandler.js           # JSON 404 and 500 responses
+├── scripts/
+│   └── export-db.js              # npm run export-db
+├── database/
+│   └── unishelf.sql              # Exported schema + seed/current data
 ├── public/
-│   ├── index.html            # Single-page demo UI
-│   ├── app.js                # fetch() calls, rendering, live inspector
-│   ├── styles.css            # UI styles
-│   ├── docs.html             # /docs endpoint reference
+│   ├── index.html                # Demo UI
+│   ├── app.js                    # fetch() calls + live inspector
+│   ├── styles.css
+│   ├── docs.html                 # /docs
 │   ├── docs.css
 │   └── favicon.svg
-├── postman_collection.json   # 31 requests in 7 folders, with tests
-├── diagram.md                # Mermaid architecture + sequence diagrams
-├── README.md
-└── package.json
+├── postman_collection.json       # 45 requests, including failing cases
+└── README.md
 ```
+
+### Database schema
+
+```text
+students
+  id (PK), student_number (unique), name, email (unique), role, password
+
+books
+  id (PK), isbn (unique), title, author, category,
+  total_copies, available_copies, created_at
+
+borrowings
+  id (PK),
+  book_id    (FK -> books.id),
+  student_id (FK -> students.id),
+  borrowed_at, due_at, returned_at, status ('borrowed' | 'returned')
+```
+
+Borrowing and returning happen inside SQLite transactions, so the borrowing row and the book's available-copy count cannot get out of sync.
 
 ---
 
-## 4. API summary
+## 5. API summary
 
-All responses are JSON. Protected routes require:
+Base URL: `http://localhost:3000`
+
+Protected routes require:
 
 ```http
 Authorization: Bearer <token>
 ```
 
-### Authentication & system
+### System and authentication
 
-| Method | Endpoint | Access | Success | Possible errors |
+| Method | Endpoint | Access | Success | Purpose |
 |---|---|---|---|---|
-| `POST` | `/api/auth/login` | Public | `200` | `400`, `401` |
-| `GET` | `/api/auth/me` | Bearer JWT | `200` | `401` |
-| `GET` | `/api/health` | Public | `200` | — |
+| `GET` | `/api/health` | Public | `200` | Health check |
+| `POST` | `/api/auth/login` | Public | `200` | Log in and receive a JWT |
+| `GET` | `/api/auth/me` | Bearer JWT | `200` | Current user's profile |
 
 ### Books
 
-| Method | Endpoint | Access | Success | Possible errors |
+| Method | Endpoint | Access | Success | Purpose |
 |---|---|---|---|---|
-| `GET` | `/api/books` | Public | `200` | `400` |
-| `GET` | `/api/books/:id` | Public | `200` | `400`, `404` |
-| `POST` | `/api/books` | Instructor | `201` | `400`, `401`, `403` |
-| `PUT` | `/api/books/:id` | Instructor | `200` | `400`, `401`, `403`, `404` |
-| `DELETE` | `/api/books/:id` | Instructor | `200` | `400`, `401`, `403`, `404` |
-
-`GET /api/books` supports `?search=`, `?category=`, and `?available=true|false`.
+| `GET` | `/api/books` | Public | `200` | List / search / paginate books |
+| `GET` | `/api/books/:id` | Public | `200` | Get one book |
+| `POST` | `/api/books` | Instructor | `201` | Create a book |
+| `PUT` | `/api/books/:id` | Instructor | `200` | Update a book |
+| `PATCH` | `/api/books/:id` | Instructor | `200` | Partial update |
+| `DELETE` | `/api/books/:id` | Instructor | `204` | Delete a book |
 
 ### Students
 
-| Method | Endpoint | Access | Success | Possible errors |
+| Method | Endpoint | Access | Success | Purpose |
 |---|---|---|---|---|
-| `GET` | `/api/students` | Instructor | `200` | `401`, `403` |
-| `GET` | `/api/students/:id` | Owner or instructor | `200` | `400`, `401`, `403`, `404` |
-| `POST` | `/api/students` | Instructor | `201` | `400`, `401`, `403` |
-| `PUT` | `/api/students/:id` | Instructor | `200` | `400`, `401`, `403`, `404` |
-| `DELETE` | `/api/students/:id` | Instructor | `200` | `400`, `401`, `403`, `404` |
+| `GET` | `/api/students` | Instructor | `200` | List / search / paginate members |
+| `GET` | `/api/students/:id` | Owner or instructor | `200` | Get one member |
+| `POST` | `/api/students` | Instructor | `201` | Create a member |
+| `PUT` | `/api/students/:id` | Instructor | `200` | Update a member |
+| `PATCH` | `/api/students/:id` | Instructor | `200` | Partial update |
+| `DELETE` | `/api/students/:id` | Instructor | `204` | Delete a member |
 
 ### Borrowing records
 
-| Method | Endpoint | Access | Success | Possible errors |
+| Method | Endpoint | Access | Success | Purpose |
 |---|---|---|---|---|
-| `GET` | `/api/borrowings` | Bearer JWT (students see only their own) | `200` | `400`, `401`, `403` |
-| `GET` | `/api/borrowings/:id` | Owner or instructor | `200` | `400`, `401`, `403`, `404` |
-| `POST` | `/api/borrowings` | Bearer JWT | `201` | `400`, `401`, `403`, `404` |
-| `PATCH` | `/api/borrowings/:id/return` | Owner or instructor | `200` | `400`, `401`, `403`, `404` |
+| `GET` | `/api/borrowings` | Owner or instructor | `200` | List / search / paginate records |
+| `GET` | `/api/borrowings/:id` | Owner or instructor | `200` | Get one record |
+| `POST` | `/api/borrowings` | Bearer JWT | `201` | Create a record (borrow) |
+| `PUT` | `/api/borrowings/:id` | Owner or instructor | `200` | Update a record |
+| `PATCH` | `/api/borrowings/:id` | Owner or instructor | `200` | Partial update |
+| `PATCH` | `/api/borrowings/:id/return` | Owner or instructor | `200` | Convenience return |
+| `DELETE` | `/api/borrowings/:id` | Owner or instructor | `204` | Delete a record |
 
-`GET /api/borrowings` supports `?status=borrowed|returned` and `?studentId=` (instructors only).
+### Pagination and search
 
-The complete parameter list, headers, and request/response samples are on **`/docs`**.
+All three collection endpoints accept:
+
+```http
+GET /api/books?page=1&limit=10&search=clean
+GET /api/students?page=1&limit=10&search=maria
+GET /api/borrowings?page=1&limit=10&search=clean&status=borrowed
+```
+
+- `page` defaults to `1`.
+- `limit` defaults to `10` and is capped at `100`.
+- `search` matches the most useful text fields for each resource.
+- Responses include `meta.page`, `meta.limit`, `meta.total`, `meta.totalPages`, `meta.hasNextPage`, and `meta.hasPreviousPage`.
+
+Books also support `?category=` and `?available=true|false`. Borrowings also support `?status=` and, for instructors, `?studentId=`.
 
 ---
 
-## 5. Response format
+## 6. Response format
 
 ### Success
 
@@ -157,161 +240,140 @@ The complete parameter list, headers, and request/response samples are on **`/do
     "category": "Databases",
     "totalCopies": 2,
     "availableCopies": 2,
-    "createdAt": "2026-12-09T02:20:00.000Z"
+    "createdAt": "2026-12-09T13:00:00.000Z"
   }
 }
 ```
 
-List endpoints also include `meta`, for example `{ "count": 8 }`.
+Successful deletes return **204 No Content** with an empty body.
 
 ### Error
 
+Every error uses exactly this shape:
+
 ```json
 {
-  "success": false,
-  "error": {
-    "status": 400,
-    "message": "Validation failed.",
-    "details": [
-      "title is required.",
-      "totalCopies must be a whole number between 1 and 999."
-    ]
-  }
+  "error": "title is required. totalCopies must be a whole number between 1 and 999."
 }
 ```
 
-### Status codes used
-
 | Code | Used for |
 |---|---|
-| `200 OK` | Successful read, update, return, or delete |
-| `201 Created` | New book, student, or borrowing record (with a `Location` header) |
-| `400 Bad Request` | Validation errors, invalid JSON, no copies available, already returned, delete blocked by active loans |
+| `200 OK` | Successful read or update |
+| `201 Created` | New book, student, or borrowing record |
+| `204 No Content` | Successful delete |
+| `400 Bad Request` | Validation errors, invalid id, invalid JSON, bad query parameter |
 | `401 Unauthorized` | Missing / malformed / invalid / expired token, or wrong login |
-| `403 Forbidden` | Valid token but wrong role, or a student accessing another student's data |
-| `404 Not Found` | Book, student, borrowing record, or route does not exist |
-| `500 Internal Server Error` | Unexpected server/database error (handled globally; internals are not exposed) |
+| `403 Forbidden` | Valid token but wrong role, or student accessing another student's data |
+| `404 Not Found` | Resource or route does not exist |
+| `409 Conflict` | Duplicate unique value, no copies available, duplicate active loan, already returned, delete blocked by active loans |
+| `500 Internal Server Error` | Unexpected server/database error |
 
 ---
 
-## 6. How the demo maps to the scenario
+## 7. How to test
 
-| Scenario requirement | Where it is implemented |
-|---|---|
-| View available books | `GET /api/books` · **Books** tab |
-| Search for a specific title | `GET /api/books?search=...` · search bar |
-| Borrow a book | `POST /api/borrowings` · **Borrow** button |
-| Return a borrowed book | `PATCH /api/borrowings/:id/return` · **Return** button |
-| Manage books | `POST` / `PUT` / `DELETE /api/books` · instructor view |
-| Manage students | CRUD `/api/students` · **Students** tab |
-| Manage borrowing records | `GET` / `POST` / `PATCH` `/api/borrowings` |
-| RESTful API | Stateless JWT, resource URLs, HTTP verbs, JSON, status codes |
-| Communication diagram | [`diagram.md`](diagram.md) |
+### Option A - Demo UI
 
----
+1. Run `npm start` and open <http://localhost:3000>.
+2. Browse and search the catalog (public `GET`).
+3. Sign in as **Maria Santos** and borrow/return a book.
+4. Sign in as **Prof. Ana Reyes** to:
+   - create, edit, and delete books;
+   - create, edit, and delete members;
+   - edit or delete borrowing records.
+5. Watch the **Live request / response** panel after every action.
 
-## 7. Suggested demo script (for the video)
+### Option B - Postman
 
-1. **Open the app** at `http://localhost:3000`. Point out the **Live request / response** panel on the right. Every action on the page sends a real HTTP request.
-2. **Browse the catalog (public `GET`).** On load the UI calls `GET /api/books`. The panel shows:
-   - request method, URL, and headers (`Accept: application/json`)
-   - response `200 OK`, headers, and the JSON list
-   - explain that this endpoint needs no token.
-3. **Search.** Type `clean` and click **Search**. The panel shows `GET /api/books?search=clean` and `200 OK`. Explain that query parameters filter the collection without a new URL scheme.
-4. **Log in as a student.** Click **Maria Santos**. The panel shows `POST /api/auth/login` → `200 OK` with a JWT. Explain that the token now travels in `Authorization: Bearer ...` on protected calls.
-5. **Borrow a book.** Click **Borrow** on *Introduction to Algorithms*. The panel shows `POST /api/borrowings` → `201 Created` (plus a `Location` header). The available-copy count drops from 3 to 2.
-6. **Show the borrowing record.** Open the **Borrowing records** tab. The student sees only her own records; the new record has a 14-day due date.
-7. **Return the book.** Click **Return**. The panel shows `PATCH /api/borrowings/.../return` → `200 OK`. Availability goes back up.
-8. **Demonstrate `401`.** Click **Log out**, then click **Borrow**. The request has no token, so the API returns `401 Unauthorized`. (The UI explains this before sending.)
-9. **Demonstrate `403`.** Log in as Maria, then use Postman → **Error demos → 403 — student tries to add a book**. A valid student token still cannot access an instructor-only route.
-10. **Demonstrate instructor CRUD.** Log in as **Prof. Ana Reyes**, click **+ Add book** → `201 Created`; edit it → `200 OK`; delete it → `200 OK`. The panel shows the role-specific access.
-11. **Demonstrate validation and `404`.**
-    - Postman → **Error demos → 400 — missing required fields** shows `error.details`.
-    - Open `http://localhost:3000/api/books/9999` in the browser for a JSON `404`.
-    - Trying to delete a book that is on loan returns `400` (Clean Code is loaned to Maria).
-12. **Explain `500`.** `server.js` has a global error handler that logs unexpected failures and returns a generic JSON `500`. No normal operation is supposed to trigger it.
-13. **Show `/docs`** for the full reference and **`diagram.md`** for the request–response flow.
+1. Import `postman_collection.json`.
+2. Confirm `baseUrl` is `http://localhost:3000`.
+3. Run **00 - Health & Auth** first. The login tests save `studentToken` and `instructorToken`.
+4. Run the folders in order:
+   - `01 - Books CRUD`
+   - `02 - Students CRUD`
+   - `03 - Borrowings CRUD`
+   - `04 - Failing Requests`
+5. The failing folder intentionally verifies `400`, `401`, `403`, `404`, and `409` responses and the `{ "error": "..." }` shape.
 
----
+### Option C - curl / PowerShell
 
-## 8. Postman
+```powershell
+# Login
+curl -X POST http://localhost:3000/api/auth/login `
+  -H "Content-Type: application/json" `
+  -d '{\"identifier\":\"2024-00123\",\"password\":\"student123\"}'
 
-1. Import `postman_collection.json` from this folder (or download it from `/postman_collection.json`).
-2. Confirm the collection variable `baseUrl` is `http://localhost:3000`.
-3. Run **Auth & health → Login as student** and **Login as instructor** first. Their test scripts automatically save `studentToken` and `instructorToken`.
-4. Explore the folders:
-   - **Books — public**
-   - **Books — instructor** (create → update → delete; ids are saved automatically)
-   - **Borrowings — student** (borrow → return)
-   - **Borrowings — instructor**
-   - **Students — instructor** (create → update → delete)
-   - **Error demos** (`400`, `401`, `403`, `404` on purpose)
-
-Each request includes a test script that checks the expected status code, so you can also run folders with the Collection Runner.
-
----
-
-## 9. How authentication works
-
-1. `POST /api/auth/login` checks the student number/email and password.
-2. The server signs a JWT with the user's id, role, name, and expiry (2 hours) using `JWT_SECRET`.
-3. Protected routes call `requireAuth`, which verifies `Authorization: Bearer <token>`.
-4. `requireInstructor` additionally checks `role === 'instructor'`.
-   - No/invalid token → **401 Unauthorized**
-   - Valid token, wrong role → **403 Forbidden**
-
-Because the server does not store sessions, **every protected request must carry the token**. That is what makes the API stateless.
-
----
-
-## 10. Data model
-
-```text
-students
-  id, student_number (unique), name, email (unique), role, password
-
-books
-  id, isbn (unique), title, author, category, total_copies, available_copies, created_at
-
-borrowings
-  id, book_id → books.id, student_id → students.id,
-  borrowed_at, due_at, returned_at, status ('borrowed' | 'returned')
+# Public list with pagination + search
+curl "http://localhost:3000/api/books?page=1&limit=5&search=clean"
 ```
 
-Borrowing and returning happen inside SQLite transactions so the borrowing record and the book's availability cannot get out of sync.
+### Quick manual checks
+
+```text
+GET    /api/books                    -> 200
+GET    /api/books/1                  -> 200
+GET    /api/books/99999              -> 404
+GET    /api/books/abc                -> 400
+POST   /api/books (no token)         -> 401
+POST   /api/books (student token)    -> 403
+POST   /api/books (duplicate ISBN)   -> 409
+DELETE /api/books/1 (active loan)    -> 409
+GET    /api/borrowings (no token)    -> 401
+```
 
 ---
 
-## 11. Mermaid diagrams
+## 8. Export the database
 
-Open [`diagram.md`](diagram.md) to view:
+Generate `database/unishelf.sql` from the current SQLite database:
 
-1. System architecture (browser ↔ Express ↔ SQLite)
-2. Full request–response sequence for search, login, borrow, and return
-3. Request processing pipeline and where each status code comes from
-4. Book copy state diagram
+```bash
+npm run export-db
+```
+
+The exported file contains:
+
+- table and index definitions;
+- `INSERT` statements for the current rows (seed data plus any demo changes).
+
+You can import it into a new SQLite database with:
+
+```bash
+sqlite3 new-library.db < database/unishelf.sql
+```
 
 ---
 
-## 12. Notes and limitations
+## 9. Authentication flow
+
+1. `POST /api/auth/login` checks the student number/email and password.
+2. The server signs a JWT with the user's id, role, name, and a 2-hour expiry.
+3. Protected routes call `requireAuth`, which verifies `Authorization: Bearer <token>`.
+4. `requireInstructor` additionally checks `role === 'instructor'`.
+   - Missing or invalid token -> **401 Unauthorized**
+   - Valid token but wrong role -> **403 Forbidden**
+
+The server stores no sessions; every protected request must carry the token.
+
+---
+
+## 10. Notes and limitations
 
 This is a classroom demo, not a production system:
 
-- Passwords are stored as **plain text** in SQLite. Real systems hash them (e.g. bcrypt/argon2).
+- Passwords are stored as plain text in SQLite. Real systems should hash them with bcrypt or argon2.
 - `JWT_SECRET` has a development fallback. Set the `JWT_SECRET` environment variable for real use.
-- There is no pagination, rate limiting, HTTPS, or CORS configuration. The UI is same-origin, and Postman is not affected by CORS.
-- Loan duration is fixed at 14 days.
-- Deleting a book or student also removes its old *returned* borrowing history; records with an **active** loan block deletion.
-- Server-side input validation is the source of truth. HTML `required` attributes are only a convenience.
+- There is no rate limiting, HTTPS, or CORS configuration. The UI is same-origin and Postman is not affected by CORS.
+- Loan duration defaults to 14 days, but `borrowedAt` and `dueAt` can be supplied explicitly.
+- Deleting a book or student also removes its old *returned* borrowing history. Records with an **active** loan block deletion.
+- Server-side validation is the source of truth. HTML `required` attributes are only a convenience.
 
 ### Troubleshooting
 
-- **Port 3000 already in use:** run on another port with PowerShell:
-  ```powershell
-  $env:PORT=4000; npm start
-  ```
-  The frontend uses relative URLs, so it still works; update `baseUrl` in Postman if needed.
-- **Need a clean database:** stop the server and delete `library.db` (see section 1).
+- **Port 3000 already in use:** `$env:PORT=4000; npm start` (PowerShell).
+- **Need a clean database:** stop the server and delete `library.db` plus its `-wal` and `-shm` files.
 - **`better-sqlite3` install problem:** use a current Node LTS release and run `npm rebuild better-sqlite3`.
-#   u n i s h e l f  
+- **Docs are stale:** restart the server and open <http://localhost:3000/docs>.
+#   u n i s h e l f 5  
  
