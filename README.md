@@ -313,3 +313,5 @@ This is a classroom demo, not a production system:
   The frontend uses relative URLs, so it still works; update `baseUrl` in Postman if needed.
 - **Need a clean database:** stop the server and delete `library.db` (see section 1).
 - **`better-sqlite3` install problem:** use a current Node LTS release and run `npm rebuild better-sqlite3`.
+#   u n i s h e l f  
+ 
